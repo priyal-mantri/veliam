@@ -1,3 +1,5 @@
+'use client';
+
 import { BookOpen, FileText } from 'lucide-react';
 import type { Course } from '../../types';
 

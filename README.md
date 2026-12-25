@@ -1,34 +1,38 @@
 # VELIAM
 
-> "Veliam was not only a website but also your very own university."
+> Knowledge is structured like an institution.
 
-VELIAM is an immersive educational platform built with React, TypeScript, Vite, Tailwind CSS, GSAP (ScrollTrigger), React Router, and Lucide React.
+VELIAM is an independent digital university built with **Next.js (App Router)**, **React**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, and **Lucide React**.
 
-## Getting Started
+## Architecture
+
+- **Framework**: Next.js 15 App Router (Vercel-ready)
+- **Motion**: Framer Motion with `reducedMotion="user"` accessibility support
+- **Brand Assets**:
+  - `public/assets/Veliam.mp4` — opening brand film (~2.8s, plays once per session with skip control and `Replay Intro` in the footer)
+  - `public/assets/images/Logo_chex.png` — transparent monogram logo (navbar, hero, intro, footer, favicon)
+- **Data**: Preserved structured data in `src/data/` (`programmes.ts`, `courses.ts`, `modules.ts`)
+
+## Route Structure
+
+- `/` — Horizontal editorial homepage (Introduction → Featured Programmes → Learning Philosophy)
+- `/programmes` — Academic directory
+- `/programmes/[programmeSlug]` — Discipline overview & course ledger
+- `/programmes/[programmeSlug]/[courseSlug]` — Simplified public course overview (learning objectives, prerequisites, concise module structure, enrollment status)
+- `/learn/[programmeSlug]/[courseSlug]` — Protected Learning Workspace architecture with retractable right glass sidebar (`WATCH`, `READ`, `VISUALIZE`)
+- `/dashboard` — Planned student dashboard placeholder
+- `/login` — Planned Supabase Auth placeholder
+- `/about` — Institutional overview
+
+## Future Backend Integration (Supabase)
+
+Auth, enrollment checks, progress tracking, and protected storage are **not active yet**. Environment placeholders live in `.env.example` and `src/lib/supabase/config.ts`.
+
+## Development
 
 ```bash
 npm install
 npm run dev
-```
-
-To create a production build:
-
-```bash
+npm run typecheck
 npm run build
-npm run preview
 ```
-
-## Architecture
-
-- `public/assets/Veliam.mp4` — Opening logo film (plays once per session, respects `prefers-reduced-motion`, includes an accessible `Skip Intro` button and `Replay Introduction` control).
-- `src/data/` — Structured data for programmes (`programmes.ts`), courses (`courses.ts`), and expandable modules (`modules.ts`).
-- `src/components/` — Reusable layout, navigation, animation, media, card, programme, and course (`WATCH` / `READ` / `VISUALIZE`) components.
-- `src/pages/` — Dynamic routes for `/`, `/programmes`, `/programmes/:programmeSlug`, `/programmes/:programmeSlug/:courseSlug`, `/about`, and `/contact`.
-
-## Design Palette
-
-- Primary background: `#08080A` (Obsidian Black)
-- Primary text: `#FFFFFF` (White)
-- Accent: `#C6B16F` (Antique Gold)
-- Secondary background: `#21172F` (Deep Purple)
-- Secondary text: `#AAA6B0` (Muted Grey)

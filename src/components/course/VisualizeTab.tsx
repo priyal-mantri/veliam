@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import type { Course } from '../../types';

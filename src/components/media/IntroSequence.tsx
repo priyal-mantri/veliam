@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface IntroSequenceProps {
@@ -13,9 +15,7 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     if (finishedRef.current) return;
     finishedRef.current = true;
     setFadingOut(true);
-    window.setTimeout(() => {
-      onComplete();
-    }, 780);
+    window.setTimeout(onComplete, 650);
   }, [onComplete]);
 
   useEffect(() => {
@@ -27,16 +27,13 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       const playPromise = video.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
-          // If browser blocks autoplay, gracefully continue to homepage
           finishIntro();
         });
       }
     }
 
-    // Safety fallback so users are never stuck on intro
-    const fallbackTimer = window.setTimeout(() => {
-      finishIntro();
-    }, 12000);
+    // Veliam.mp4 is ~2.8s; generous fallback ensures the intro never stalls
+    const fallbackTimer = window.setTimeout(finishIntro, 6500);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') finishIntro();
@@ -53,33 +50,41 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
   return (
     <div
       role="region"
-      aria-label="Veliam opening film"
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-black transition-opacity duration-[780ms] ease-editorial ${
+      aria-label="Veliam opening identity"
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black transition-opacity duration-[650ms] ease-editorial ${
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
-      <div className="relative flex h-full w-full items-center justify-center px-6">
-        <video
-          ref={videoRef}
-          src="/assets/Veliam.mp4"
-          autoPlay
-          muted
-          playsInline
-          preload="auto"
-          onEnded={finishIntro}
-          onError={finishIntro}
-          className="max-h-[78vh] w-full max-w-5xl object-contain"
-        />
-      </div>
+      <video
+        ref={videoRef}
+        src="/assets/Veliam.mp4"
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        onEnded={finishIntro}
+        onError={finishIntro}
+        className="max-h-[70vh] w-full max-w-4xl object-contain px-6"
+      />
 
-      <button
-        type="button"
-        onClick={finishIntro}
-        className="absolute bottom-8 right-8 border border-[#C6B16F]/35 bg-[#08080A]/75 px-5 py-2.5 text-[11px] uppercase tracking-[0.22em] text-[#C6B16F] backdrop-blur-md transition-colors hover:border-[#C6B16F] hover:bg-[#C6B16F]/10 hover:text-white focus-visible:outline-[#C6B16F]"
-        aria-label="Skip introduction video"
-      >
-        Skip Intro
-      </button>
+      <div className="absolute bottom-8 inset-x-0 flex items-center justify-between px-6 sm:px-10 lg:px-14">
+        <img
+          src="/assets/images/Logo_chex.png"
+          alt="VELIAM"
+          width={34}
+          height={33}
+          className="h-8 w-auto object-contain opacity-80"
+        />
+
+        <button
+          type="button"
+          onClick={finishIntro}
+          className="border border-white/20 px-4 py-2 text-xs tracking-[0.14em] text-[#AAA6B0] transition-colors hover:border-[#C6B16F] hover:text-white"
+          aria-label="Skip introduction video"
+        >
+          Skip
+        </button>
+      </div>
     </div>
   );
 }

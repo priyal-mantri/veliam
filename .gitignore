@@ -1,9 +1,12 @@
-node_modules
-dist
-dist-ssr
+.next/
+out/
+node_modules/
+dist/
 *.local
 .DS_Store
 .env
 .env.*
 !.env.example
 *.log
+next-env.d.ts
+*.tsbuildinfo
