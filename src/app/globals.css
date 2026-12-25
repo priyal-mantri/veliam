@@ -6,7 +6,7 @@
   --veliam-obsidian: #08080a;
   --veliam-plum: #21172f;
   --veliam-gold: #c6b16f;
-  --veliam-mist: #aaa6b0;
+  --veliam-mist: #b6b2bc;
   --veliam-ink: #ffffff;
   color-scheme: dark;
 }
@@ -45,14 +45,55 @@
   }
 }
 
-.hairline-rule {
-  height: 1px;
-  background-color: rgba(255, 255, 255, 0.12);
+.veliam-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
 }
 
-.hairline-gold {
+.veliam-dot-grid {
+  background-image: radial-gradient(rgba(198, 177, 111, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.veliam-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(22, 16, 32, 0.8) 0%,
+    rgba(10, 9, 14, 0.92) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(198, 177, 111, 0.22);
+}
+
+.veliam-glass-subtle {
+  background: rgba(14, 11, 20, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.veliam-divider {
   height: 1px;
-  background-color: rgba(198, 177, 111, 0.38);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(198, 177, 111, 0.36) 50%,
+    transparent 100%
+  );
+}
+
+.veliam-hero-ring {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#08080a00, #08080a00) padding-box,
+    linear-gradient(
+      140deg,
+      rgba(198, 177, 111, 0.45) 0%,
+      rgba(255, 255, 255, 0.08) 45%,
+      rgba(59, 43, 82, 0.55) 100%
+    ) border-box;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -65,8 +106,8 @@
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -74,16 +115,36 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(198, 177, 111, 0.28);
+  background: rgba(198, 177, 111, 0.3);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(198, 177, 111, 0.5);
+  background: rgba(198, 177, 111, 0.55);
+}
+
+@keyframes veliam-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(2.5%, -2%, 0) scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+.animate-veliam-drift {
+  animation: veliam-drift 18s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .animate-veliam-drift {
+    animation: none;
   }
 
   *,

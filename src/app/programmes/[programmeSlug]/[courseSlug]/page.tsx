@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, Lock } from 'lucide-react';
+import { ChevronRight, Clock, Layers } from 'lucide-react';
 import { courses, getCourseBySlugs } from '@/data/courses';
 import { getProgrammeBySlug } from '@/data/programmes';
 import { getModulesByCourse } from '@/data/modules';
-import { getProtectedLearnPath } from '@/lib/auth/enrollment';
+import { CourseHeaderMedia } from '@/components/media/CourseHeaderMedia';
+import { ModuleAccordion } from '@/components/course/ModuleAccordion';
+import { LearningInterface } from '@/components/course/LearningInterface';
 
 interface CoursePageProps {
   params: Promise<{ programmeSlug: string; courseSlug: string }>;
@@ -24,17 +26,12 @@ export async function generateMetadata({ params }: CoursePageProps): Promise<Met
   const programme = getProgrammeBySlug(programmeSlug);
   if (!course || !programme) return { title: 'Course Not Found — VELIAM' };
   return {
-    title: `${course.title} — ${programme.title} — VELIAM`,
+    title: `${course.title} · ${programme.title} — VELIAM`,
     description: course.subtitle,
   };
 }
 
-/**
- * PUBLIC COURSE PAGE (Simplified Curriculum Overview)
- * Intentionally does NOT expose WATCH, READ, VISUALIZE or full lecture/reading syllabi.
- * Detailed learning materials live behind /learn/[programmeSlug]/[courseSlug] once enrolled.
- */
-export default async function PublicCoursePage({ params }: CoursePageProps) {
+export default async function CoursePage({ params }: CoursePageProps) {
   const { programmeSlug, courseSlug } = await params;
   const programme = getProgrammeBySlug(programmeSlug);
   const course = getCourseBySlugs(programmeSlug, courseSlug);
@@ -42,149 +39,184 @@ export default async function PublicCoursePage({ params }: CoursePageProps) {
   if (!programme || !course) notFound();
 
   const courseModules = getModulesByCourse(course.slug);
-  const learnPath = getProtectedLearnPath(programme.slug, course.slug);
 
   return (
-    <div className="min-h-screen bg-[#08080A] pb-28 pt-24 lg:pt-28">
-      {/* Course Header */}
-      <header className="border-b border-white/10 px-6 pb-16 pt-8 sm:px-10 lg:px-14 lg:pb-20">
-        <Link
-          href={`/programmes/${programme.slug}`}
-          className="inline-flex items-center gap-2 text-sm text-[#AAA6B0] transition-colors hover:text-[#C6B16F]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>{programme.title}</span>
-        </Link>
+    <div className="bg-[#08080A] pb-20">
+      {/* Full-Width Cinematic Header */}
+      <section className="relative flex min-h-[70vh] items-end overflow-hidden border-b border-[#C6B16F]/25 pb-16 pt-32 md:min-h-[74vh] md:pb-24">
+        <CourseHeaderMedia
+          videoUrl={course.headerVideoUrl}
+          posterUrl={course.headerPosterUrl}
+          motif={course.motif}
+          title={course.title}
+        />
 
-        <h1 className="mt-10 max-w-4xl font-display text-[clamp(3rem,6.5vw,5.4rem)] font-normal leading-[0.98] tracking-[-0.02em] text-white">
-          {course.title}
-        </h1>
+        <div
+          aria-hidden="true"
+          className="veliam-hero-ring pointer-events-none absolute left-1/2 top-1/2 hidden h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-50 md:block lg:h-[540px] lg:w-[540px]"
+        />
 
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#AAA6B0]">
-          {course.subtitle}
-        </p>
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-6 md:px-10">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-8 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-[#C2BEC8]"
+          >
+            <Link href="/programmes" className="transition-colors hover:text-[#C6B16F]">
+              Programmes
+            </Link>
+            <ChevronRight className="h-3 w-3 text-[#AAA6B0]" />
+            <Link
+              href={`/programmes/${programme.slug}`}
+              className="transition-colors hover:text-[#C6B16F]"
+            >
+              {programme.title}
+            </Link>
+            <ChevronRight className="h-3 w-3 text-[#AAA6B0]" />
+            <span className="text-[#C6B16F]">{course.title}</span>
+          </nav>
 
-        <div className="mt-10 flex flex-wrap gap-x-10 gap-y-3 border-t border-white/10 pt-6 font-mono text-xs text-[#AAA6B0]">
-          <span>Level: {course.level}</span>
-          <span>Structure: {courseModules.length} modules</span>
-          <span>Duration: {course.durationLabel}</span>
+          <div className="flex flex-wrap items-center gap-4 text-[10px] uppercase tracking-[0.22em]">
+            <span className="font-mono text-[#C6B16F]">Course {course.index}</span>
+            <span className="border border-[#C6B16F]/35 px-2.5 py-1 text-[#E2D4A6]">
+              {course.level}
+            </span>
+          </div>
+
+          <h1 className="mt-5 max-w-4xl font-display text-5xl font-normal tracking-wide text-white sm:text-6xl md:text-7xl">
+            {course.title}
+          </h1>
+
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#E2E0E6] sm:text-lg">
+            {course.subtitle}
+          </p>
+
+          <div className="mt-9 flex flex-wrap items-center gap-7 text-[11px] uppercase tracking-[0.2em] text-[#C2BEC8]">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-3.5 w-3.5 text-[#C6B16F]" />
+              {course.durationLabel}
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Layers className="h-3.5 w-3.5 text-[#C6B16F]" />
+              {courseModules.length} Modules
+            </span>
+            <a
+              href="#learning-interface"
+              className="border-b border-[#C6B16F]/60 pb-0.5 text-[#C6B16F] transition-colors hover:text-white"
+            >
+              Begin Learning
+            </a>
+          </div>
         </div>
-      </header>
+      </section>
 
-      {/* Main Content */}
-      <div className="grid grid-cols-1 gap-16 px-6 py-20 sm:px-10 lg:grid-cols-12 lg:px-14">
-        <div className="space-y-16 lg:col-span-8">
-          {/* Short Description */}
-          <section>
-            <h2 className="font-display text-3xl text-white">Overview</h2>
-            <p className="mt-5 max-w-2xl text-base leading-[1.8] text-[#D2CFD7]">
-              {course.overview.whatItTeaches}
-            </p>
-          </section>
-
-          {/* Learning Objectives */}
-          <section className="border-t border-white/10 pt-12">
-            <h2 className="font-display text-3xl text-white">Learning objectives</h2>
-            <ul className="mt-6 space-y-3.5 text-base leading-relaxed text-[#AAA6B0]">
-              {course.overview.objectives.map((objective) => (
-                <li key={objective} className="flex items-start gap-4">
-                  <span className="mt-2.5 h-1 w-1 shrink-0 bg-[#C6B16F]" />
-                  <span>{objective}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Prerequisites */}
-          {course.overview.prerequisites.length > 0 && (
-            <section className="border-t border-white/10 pt-12">
-              <h2 className="font-display text-3xl text-white">Prerequisites</h2>
-              <ul className="mt-6 space-y-2.5 text-base leading-relaxed text-[#AAA6B0]">
-                {course.overview.prerequisites.map((prereq) => (
-                  <li key={prereq} className="flex items-start gap-4">
-                    <span className="mt-2.5 h-1 w-1 shrink-0 bg-white/40" />
-                    <span>{prereq}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {/* Concise Course Structure — Principal topics only, no full syllabus exposure */}
-          <section className="border-t border-white/10 pt-12">
-            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-baseline">
-              <h2 className="font-display text-3xl text-white">Course structure</h2>
-              <span className="text-xs text-[#AAA6B0]">
-                Summary view — detailed lessons open after enrollment
-              </span>
-            </div>
-
-            <div className="mt-8 divide-y divide-white/10 border-y border-white/10">
-              {courseModules.map((mod) => (
-                <div
-                  key={mod.id}
-                  className="grid grid-cols-1 gap-2 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6"
-                >
-                  <span className="font-mono text-xs text-[#C6B16F] sm:col-span-1">
-                    {mod.number}
-                  </span>
-                  <h3 className="font-display text-2xl font-normal text-white sm:col-span-5">
-                    {mod.title}
-                  </h3>
-                  <p className="text-sm text-[#AAA6B0] sm:col-span-6">
-                    {mod.topics.slice(0, 3).join(' · ')}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        {/* Enrollment & Access Architecture Sidebar */}
-        <aside className="lg:col-span-4">
-          <div className="border border-white/15 bg-[#120D1A] p-8 lg:sticky lg:top-24">
-            <div className="flex items-center gap-2.5 text-sm text-[#C6B16F]">
-              <Lock className="h-4 w-4" />
-              <span>Enrollment</span>
-            </div>
-
-            <h2 className="mt-4 font-display text-3xl font-normal text-white">
-              Access after enrollment
-            </h2>
-
-            <p className="mt-4 text-sm leading-relaxed text-[#AAA6B0]">
-              Full lectures, written monographs, exercises, and interactive visual models are
-              reserved for enrolled students inside the private learning workspace.
-            </p>
-
-            <div className="mt-6 border-t border-white/10 pt-5 text-xs leading-relaxed text-[#AAA6B0]">
-              <p className="text-white">Planned enrollment flow</p>
-              <p className="mt-1.5">
-                Student account &amp; Supabase enrollment are prepared in the architecture but not
-                yet connected to a live backend.
+      {/* Course Overview */}
+      <section className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+        <div className="grid grid-cols-1 gap-14 lg:grid-cols-12">
+          <div className="space-y-10 lg:col-span-7">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[#C6B16F]">
+                Course Overview
+              </p>
+              <h2 className="mt-4 font-display text-3xl font-normal text-white sm:text-4xl">
+                What This Course Teaches
+              </h2>
+              <p className="mt-4 text-[15px] leading-[1.85] text-[#E2E0E6]">
+                {course.overview.whatItTeaches}
               </p>
             </div>
 
-            <div className="mt-8 space-y-3">
-              <Link
-                href="/login"
-                className="flex w-full items-center justify-between border border-[#C6B16F] bg-[#C6B16F]/10 px-5 py-3 text-sm text-white transition-colors hover:bg-[#C6B16F]/20"
-              >
-                <span>Account &amp; Enrollment Status</span>
-                <ArrowUpRight className="h-4 w-4 text-[#C6B16F]" />
-              </Link>
-
-              <Link
-                href={learnPath}
-                className="flex w-full items-center justify-between border border-white/15 px-5 py-3 text-xs text-[#AAA6B0] transition-colors hover:border-white/40 hover:text-white"
-              >
-                <span>Preview Learning Shell Architecture</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
+            <div>
+              <h3 className="font-display text-2xl font-normal text-[#E2D4A6]">
+                Why the Subject Matters
+              </h3>
+              <p className="mt-3 text-[15px] leading-[1.85] text-[#C2BEC8]">
+                {course.overview.whyItMatters}
+              </p>
             </div>
           </div>
-        </aside>
-      </div>
+
+          <div className="space-y-6 lg:col-span-5">
+            <div className="veliam-glass p-7">
+              <p className="text-[10px] uppercase tracking-[0.24em] text-[#C6B16F]">
+                Learning Objectives
+              </p>
+              <ul className="mt-4 space-y-3 text-sm leading-relaxed text-[#E2E0E6]">
+                {course.overview.objectives.map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#C6B16F]" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="border border-white/12 bg-white/[0.03] p-6">
+                <p className="text-[10px] uppercase tracking-[0.24em] text-[#C6B16F]">
+                  Prerequisites
+                </p>
+                <ul className="mt-3 space-y-2 text-sm text-[#C2BEC8]">
+                  {course.overview.prerequisites.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="border border-white/12 bg-white/[0.03] p-6">
+                <p className="text-[10px] uppercase tracking-[0.24em] text-[#C6B16F]">
+                  Expected Outcomes
+                </p>
+                <ul className="mt-3 space-y-2 text-sm text-[#C2BEC8]">
+                  {course.overview.expectedOutcomes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="veliam-divider mx-auto max-w-7xl" />
+
+      {/* Topics Covered */}
+      <section id="topics" className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.24em] text-[#C6B16F]">Syllabus</p>
+          <h2 className="mt-4 font-display text-4xl font-normal text-white sm:text-5xl">
+            Topics Covered
+          </h2>
+          <p className="mt-3 max-w-xl text-sm text-[#C2BEC8]">
+            Expand any module to inspect its lessons and core concepts.
+          </p>
+        </div>
+
+        <div className="mt-10">
+          <ModuleAccordion modules={courseModules} />
+        </div>
+      </section>
+
+      <div className="veliam-divider mx-auto max-w-7xl" />
+
+      {/* Learning Interface: WATCH / READ / VISUALIZE */}
+      <section id="learning-interface" className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.24em] text-[#C6B16F]">
+            Learning Studio
+          </p>
+          <h2 className="mt-4 font-display text-4xl font-normal text-white sm:text-5xl">
+            Three Lenses of Understanding
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#C2BEC8]">
+            Switch seamlessly between lecture media, written monographs, and interactive
+            architecture diagrams.
+          </p>
+        </div>
+
+        <div className="mt-12">
+          <LearningInterface course={course} />
+        </div>
+      </section>
     </div>
   );
 }

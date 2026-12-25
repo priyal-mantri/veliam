@@ -19,12 +19,12 @@ export function Footer() {
               className="h-10 w-auto object-contain"
             />
           </Link>
-          <p className="max-w-xs text-sm leading-relaxed text-[#AAA6B0]">
+          <p className="max-w-xs text-sm leading-relaxed text-[#B6B2BC]">
             Structured academic programmes for independent, lasting understanding.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-[#AAA6B0]">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-[#B6B2BC]">
           <Link href="/" className="transition-colors hover:text-white">
             Home
           </Link>
@@ -33,9 +33,6 @@ export function Footer() {
           </Link>
           <Link href="/about" className="transition-colors hover:text-white">
             About
-          </Link>
-          <Link href="/dashboard" className="transition-colors hover:text-white">
-            Dashboard
           </Link>
           <button
             type="button"
@@ -47,7 +44,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="flex flex-col justify-between gap-2 border-t border-white/[0.06] px-6 py-6 text-xs text-[#AAA6B0]/70 sm:flex-row sm:px-10 lg:px-14">
+      <div className="flex flex-col justify-between gap-2 border-t border-white/[0.08] px-6 py-6 text-xs text-[#AAA6B0] sm:flex-row sm:px-10 lg:px-14">
         <span>© {new Date().getFullYear()} VELIAM</span>
         <span>Independent digital university</span>
       </div>

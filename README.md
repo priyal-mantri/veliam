@@ -4,29 +4,18 @@
 
 VELIAM is an independent digital university built with **Next.js (App Router)**, **React**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, and **Lucide React**.
 
-## Architecture
+## Brand Assets
 
-- **Framework**: Next.js 15 App Router (Vercel-ready)
-- **Motion**: Framer Motion with `reducedMotion="user"` accessibility support
-- **Brand Assets**:
-  - `public/assets/Veliam.mp4` — opening brand film (~2.8s, plays once per session with skip control and `Replay Intro` in the footer)
-  - `public/assets/images/Logo_chex.png` — transparent monogram logo (navbar, hero, intro, footer, favicon)
-- **Data**: Preserved structured data in `src/data/` (`programmes.ts`, `courses.ts`, `modules.ts`)
+- `public/assets/Veliam.mp4` — Opening brand introduction video (~2.8s)
+- `public/assets/images/Logo_chex.png` — Supplied transparent monogram logo (navbar, intro, footer, favicon)
 
-## Route Structure
+## Pages
 
-- `/` — Horizontal editorial homepage (Introduction → Featured Programmes → Learning Philosophy)
-- `/programmes` — Academic directory
-- `/programmes/[programmeSlug]` — Discipline overview & course ledger
-- `/programmes/[programmeSlug]/[courseSlug]` — Simplified public course overview (learning objectives, prerequisites, concise module structure, enrollment status)
-- `/learn/[programmeSlug]/[courseSlug]` — Protected Learning Workspace architecture with retractable right glass sidebar (`WATCH`, `READ`, `VISUALIZE`)
-- `/dashboard` — Planned student dashboard placeholder
-- `/login` — Planned Supabase Auth placeholder
+- `/` — Minimal bottom-left hero + vertical scroll into the Featured Programmes 3D ribbon showcase
+- `/programmes` — Academic programme directory
+- `/programmes/[programmeSlug]` — Programme overview & courses included
+- `/programmes/[programmeSlug]/[courseSlug]` — Course overview, expandable module syllabus, and Watch / Read / Visualize learning interface
 - `/about` — Institutional overview
-
-## Future Backend Integration (Supabase)
-
-Auth, enrollment checks, progress tracking, and protected storage are **not active yet**. Environment placeholders live in `.env.example` and `src/lib/supabase/config.ts`.
 
 ## Development
 
