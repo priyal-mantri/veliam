@@ -7,7 +7,6 @@ import { getProgrammeBySlug } from '@/data/programmes';
 import { getModulesByCourse } from '@/data/modules';
 import { CourseHeaderMedia } from '@/components/media/CourseHeaderMedia';
 import { ModuleAccordion } from '@/components/course/ModuleAccordion';
-import { LearningInterface } from '@/components/course/LearningInterface';
 
 interface CoursePageProps {
   params: Promise<{ programmeSlug: string; courseSlug: string }>;
@@ -99,12 +98,6 @@ export default async function CoursePage({ params }: CoursePageProps) {
               <Layers className="h-3.5 w-3.5 text-[#C6B16F]" />
               {courseModules.length} Modules
             </span>
-            <a
-              href="#learning-interface"
-              className="border-b border-[#C6B16F]/60 pb-0.5 text-[#C6B16F] transition-colors hover:text-white"
-            >
-              Begin Learning
-            </a>
           </div>
         </div>
       </section>
@@ -193,28 +186,6 @@ export default async function CoursePage({ params }: CoursePageProps) {
 
         <div className="mt-10">
           <ModuleAccordion modules={courseModules} />
-        </div>
-      </section>
-
-      <div className="veliam-divider mx-auto max-w-7xl" />
-
-      {/* Learning Interface: WATCH / READ / VISUALIZE */}
-      <section id="learning-interface" className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#C6B16F]">
-            Learning Studio
-          </p>
-          <h2 className="mt-4 font-display text-4xl font-normal text-white sm:text-5xl">
-            Three Lenses of Understanding
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#C2BEC8]">
-            Switch seamlessly between lecture media, written monographs, and interactive
-            architecture diagrams.
-          </p>
-        </div>
-
-        <div className="mt-12">
-          <LearningInterface course={course} />
         </div>
       </section>
     </div>
