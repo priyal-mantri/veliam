@@ -1,22 +1,17 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import type { Programme } from '@/types';
+import type { Discipline } from '@/types';
 import { DisciplineArt } from '@/components/media/DisciplineArt';
 
-interface FeaturedProgrammeCardProps {
-  programme: Programme;
-  index: number;
+interface DisciplineCardProps {
+  discipline: Discipline;
   tiltDeg?: number;
 }
 
-export function FeaturedProgrammeCard({
-  programme,
-  index,
-  tiltDeg = 0,
-}: FeaturedProgrammeCardProps) {
+export function DisciplineCard({ discipline, tiltDeg = 0 }: DisciplineCardProps) {
   return (
     <Link
-      href={`/programmes/${programme.slug}`}
+      href={`/disciplines/${discipline.slug}`}
       style={{
         transform: `perspective(1200px) rotateY(${tiltDeg}deg)`,
       }}
@@ -24,24 +19,24 @@ export function FeaturedProgrammeCard({
     >
       {/* Distinctive dark palette gradient */}
       <div
-        className={`absolute inset-0 bg-gradient-to-br ${programme.accentTone} opacity-95 transition-opacity duration-700 group-hover:opacity-100`}
+        className={`absolute inset-0 bg-gradient-to-br ${discipline.accentTone} opacity-95 transition-opacity duration-700 group-hover:opacity-100`}
       />
 
       {/* Atmospheric motif art */}
       <div className="absolute inset-0 flex items-center justify-center transition-transform duration-1000 ease-editorial group-hover:scale-110">
-        <DisciplineArt motif={programme.motif} className="h-full w-full opacity-90" />
+        <DisciplineArt motif={discipline.motif} className="h-full w-full opacity-90" />
       </div>
 
       {/* Subtle gold edge sheen */}
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C6B16F]/60 to-transparent opacity-65 transition-opacity duration-500 group-hover:opacity-100" />
 
       {/* Bottom contrast gradient */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#08080A] via-[#08080A]/40 to-[#08080A]/25" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#08080A] via-[#08080A]/45 to-[#08080A]/25" />
 
       {/* Card Header */}
       <div className="relative z-10 flex items-center justify-between p-6">
         <span className="font-mono text-[11px] tracking-[0.24em] text-[#C6B16F]">
-          {String(index + 1).padStart(2, '0')}
+          {discipline.number}
         </span>
 
         <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#C6B16F]/30 bg-[#08080A]/65 text-[#C6B16F] backdrop-blur-sm transition-all duration-500 group-hover:border-[#C6B16F] group-hover:bg-[#C6B16F]/15">
@@ -51,16 +46,12 @@ export function FeaturedProgrammeCard({
 
       {/* Card Footer */}
       <div className="relative z-10 p-6">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#D8C587]">
-          {programme.courseCountLabel}
-        </p>
-
-        <h3 className="mt-2 font-display text-3xl font-normal leading-tight tracking-wide text-white transition-colors duration-300 group-hover:text-[#E2D4A6]">
-          {programme.title}
+        <h3 className="font-display text-[26px] font-normal leading-tight tracking-wide text-white transition-colors duration-300 group-hover:text-[#E2D4A6] sm:text-[28px]">
+          {discipline.title}
         </h3>
 
-        <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#C2BEC8]">
-          {programme.tagline}
+        <p className="mt-2.5 text-xs leading-relaxed text-[#C2BEC8]">
+          {discipline.description}
         </p>
       </div>
     </Link>

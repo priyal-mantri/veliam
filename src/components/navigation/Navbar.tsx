@@ -7,7 +7,7 @@ import { Menu, X } from 'lucide-react';
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/programmes', label: 'Programmes' },
+  { href: '/disciplines', label: 'Disciplines' },
   { href: '/about', label: 'About' },
 ];
 

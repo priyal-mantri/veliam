@@ -1,4 +1,4 @@
-import { FeaturedProgrammesSection } from '@/components/programme/FeaturedProgrammesSection';
+import { DisciplinesSection } from '@/components/discipline/DisciplinesSection';
 import { AbstractHeroBackground } from '@/components/media/AbstractHeroBackground';
 
 export default function HomePage() {
@@ -18,8 +18,8 @@ export default function HomePage() {
 
       <div className="veliam-divider mx-auto max-w-7xl" />
 
-      {/* Original Featured Programmes Section — normal vertical scroll */}
-      <FeaturedProgrammesSection />
+      {/* Disciplines Section — 14 academic disciplines */}
+      <DisciplinesSection />
     </div>
   );
 }

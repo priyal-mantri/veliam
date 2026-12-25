@@ -5,12 +5,17 @@ import type { Course } from '@/types';
 interface CourseCardProps {
   course: Course;
   moduleCount: number;
+  basePath?: string;
 }
 
-export function CourseCard({ course, moduleCount }: CourseCardProps) {
+export function CourseCard({ course, moduleCount, basePath }: CourseCardProps) {
+  const href = basePath
+    ? `${basePath}/${course.slug}`
+    : `/programmes/${course.programmeSlug}/${course.slug}`;
+
   return (
     <Link
-      href={`/programmes/${course.programmeSlug}/${course.slug}`}
+      href={href}
       className="veliam-glass group relative flex h-full flex-col justify-between overflow-hidden p-7 transition-all duration-500 ease-editorial hover:-translate-y-1 hover:border-[#C6B16F]/60 hover:bg-[#171124]/90"
     >
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C6B16F]/40 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />

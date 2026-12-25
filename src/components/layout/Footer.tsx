@@ -28,8 +28,8 @@ export function Footer() {
           <Link href="/" className="transition-colors hover:text-white">
             Home
           </Link>
-          <Link href="/programmes" className="transition-colors hover:text-white">
-            Programmes
+          <Link href="/disciplines" className="transition-colors hover:text-white">
+            Disciplines
           </Link>
           <Link href="/about" className="transition-colors hover:text-white">
             About

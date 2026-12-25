@@ -996,3 +996,13 @@ export function getCoursesByProgramme(programmeSlug: string): Course[] {
 export function getCourseBySlugs(programmeSlug: string, courseSlug: string): Course | undefined {
   return courses.find((c) => c.programmeSlug === programmeSlug && c.slug === courseSlug);
 }
+
+export function getCoursesBySlugs(slugs: string[]): Course[] {
+  return slugs
+    .map((slug) => courses.find((c) => c.slug === slug))
+    .filter((c): c is Course => Boolean(c));
+}
+
+export function getCourseBySlug(slug: string): Course | undefined {
+  return courses.find((c) => c.slug === slug);
+}

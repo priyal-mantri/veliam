@@ -8,6 +8,17 @@ export type DisciplineMotif =
 
 export type LearningMode = 'watch' | 'read' | 'visualize';
 
+export interface Discipline {
+  slug: string;
+  number: string;
+  title: string;
+  description: string;
+  motif: DisciplineMotif;
+  accentTone: string;
+  active: boolean;
+  courseSlugs: string[];
+}
+
 export interface Programme {
   slug: string;
   code: string;
