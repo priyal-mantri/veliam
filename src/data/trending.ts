@@ -14,8 +14,6 @@ const TRENDING_COURSE_SLUGS: string[] = [
   'linear-algebra',
   'algorithms-and-complexity',
   'genomic-data-analysis',
-  'statistical-inference',
-  'systems-biology',
 ];
 
 export interface TrendingCourseItem {
