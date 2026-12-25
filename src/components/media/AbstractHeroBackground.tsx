@@ -2,82 +2,106 @@
 
 import { useEffect, useRef } from 'react';
 
-interface OrbitConfig {
-  cxRatio: number;
-  cyRatio: number;
-  rxRatio: number;
-  ryRatio: number;
-  rotation: number;
-  rotSpeed: number;
-  breathSpeed: number;
-  breathAmount: number;
-  phase: number;
-  color: string;
-  alpha: number;
-  nodes: { speed: number; offset: number; size: number; alpha: number }[];
+const CYCLE_SECONDS = 28;
+const OMEGA = (Math.PI * 2) / CYCLE_SECONDS;
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
 }
 
-const ORBITS: OrbitConfig[] = [
-  {
-    cxRatio: 0.68,
-    cyRatio: 0.42,
-    rxRatio: 0.28,
-    ryRatio: 0.14,
-    rotation: -0.26,
-    rotSpeed: 0.018,
-    breathSpeed: 0.14,
-    breathAmount: 0.04,
-    phase: 0.4,
-    color: '198, 177, 111', // antique gold
-    alpha: 0.11,
-    nodes: [
-      { speed: 0.09, offset: 0.3, size: 1.8, alpha: 0.2 },
-      { speed: 0.09, offset: 3.45, size: 1.4, alpha: 0.14 },
-    ],
-  },
-  {
-    cxRatio: 0.68,
-    cyRatio: 0.42,
-    rxRatio: 0.21,
-    ryRatio: 0.29,
-    rotation: 0.48,
-    rotSpeed: -0.012,
-    breathSpeed: 0.11,
-    breathAmount: 0.035,
-    phase: 1.8,
-    color: '170, 166, 176', // muted charcoal grey
-    alpha: 0.09,
-    nodes: [{ speed: -0.07, offset: 1.1, size: 1.6, alpha: 0.18 }],
-  },
-  {
-    cxRatio: 0.56,
-    cyRatio: 0.48,
-    rxRatio: 0.36,
-    ryRatio: 0.11,
-    rotation: 0.14,
-    rotSpeed: 0.009,
-    breathSpeed: 0.09,
-    breathAmount: 0.03,
-    phase: 2.9,
-    color: '170, 166, 176',
-    alpha: 0.06,
-    nodes: [{ speed: 0.05, offset: 2.2, size: 1.5, alpha: 0.14 }],
-  },
-  {
-    cxRatio: 0.74,
-    cyRatio: 0.38,
-    rxRatio: 0.13,
-    ryRatio: 0.13,
-    rotation: 0,
-    rotSpeed: 0.005,
-    breathSpeed: 0.16,
-    breathAmount: 0.05,
-    phase: 0.9,
-    color: '198, 177, 111',
-    alpha: 0.07,
-    nodes: [{ speed: 0.11, offset: 4.1, size: 1.7, alpha: 0.21 }],
-  },
-];
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+/**
+ * Computes the continuous organization parameter [0..1] over a seamless 28s loop:
+ *  - Phase A (0.00 - 0.20): Disorder
+ *  - Phase B (0.20 - 0.46): Alignment
+ *  - Phase C (0.46 - 0.72): Organization
+ *  - Phase D (0.72 - 1.00): Dissolution
+ */
+function computeOrder(cycleU: number): number {
+  if (cycleU < 0.2) {
+    return 0.04 + 0.06 * smoothstep(0.0, 0.2, cycleU);
+  }
+  if (cycleU < 0.46) {
+    return lerp(0.1, 1.0, smoothstep(0.2, 0.46, cycleU));
+  }
+  if (cycleU < 0.72) {
+    return 1.0 - 0.04 * Math.sin(((cycleU - 0.46) / 0.26) * Math.PI);
+  }
+  return lerp(1.0, 0.04, smoothstep(0.72, 1.0, cycleU));
+}
+
+interface NodeSeed {
+  id: number;
+  uBase: number;
+  strand: 0 | 1 | 2; // 0 & 1 = primary helix strands, 2 = auxiliary field nodes
+  lag: number;
+  dxFreq: number;
+  dyFreq: number;
+  dxPhase: number;
+  dyPhase: number;
+  disorderX: number;
+  disorderY: number;
+  size: number;
+}
+
+function createSeeds(): NodeSeed[] {
+  const seeds: NodeSeed[] = [];
+  const primaryCount = 24;
+
+  // Deterministic pseudo-random helper so SSR/hydration and frames stay stable
+  const rand = (seed: number) => {
+    const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  };
+
+  for (let i = 0; i < primaryCount; i++) {
+    const u = i / (primaryCount - 1);
+    for (let strand = 0 as 0 | 1; strand < 2; strand = (strand + 1) as 0 | 1) {
+      const idx = i * 2 + strand;
+      seeds.push({
+        id: idx,
+        uBase: u,
+        strand,
+        lag: (rand(idx + 3) - 0.5) * 0.1 + (u - 0.5) * 0.08,
+        dxFreq: 1 + Math.floor(rand(idx + 11) * 2),
+        dyFreq: 1 + Math.floor(rand(idx + 23) * 2),
+        dxPhase: rand(idx + 31) * Math.PI * 2,
+        dyPhase: rand(idx + 47) * Math.PI * 2,
+        disorderX: 0.05 + rand(idx + 59) * 0.9,
+        disorderY: 0.1 + rand(idx + 71) * 0.72,
+        size: strand === 0 ? 1.85 : 1.65,
+      });
+    }
+  }
+
+  // Auxiliary delicate field nodes that weave through the wave system
+  const auxCount = 16;
+  for (let i = 0; i < auxCount; i++) {
+    const idx = 200 + i;
+    const u = (i + 0.5) / auxCount;
+    seeds.push({
+      id: idx,
+      uBase: u,
+      strand: 2,
+      lag: (rand(idx + 7) - 0.5) * 0.14,
+      dxFreq: 1 + Math.floor(rand(idx + 13) * 2),
+      dyFreq: 1 + Math.floor(rand(idx + 29) * 2),
+      dxPhase: rand(idx + 41) * Math.PI * 2,
+      dyPhase: rand(idx + 53) * Math.PI * 2,
+      disorderX: 0.04 + rand(idx + 67) * 0.92,
+      disorderY: 0.08 + rand(idx + 79) * 0.78,
+      size: 1.35,
+    });
+  }
+
+  return seeds;
+}
+
+const NODE_SEEDS = createSeeds();
 
 export function AbstractHeroBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -108,139 +132,204 @@ export function AbstractHeroBackground() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const drawFrame = (timeSec: number) => {
-      ctx.clearRect(0, 0, width, height);
-      const t = timeSec;
-      const steps = Math.max(96, Math.min(180, Math.floor(width / 8)));
-      const minDim = Math.min(width, height);
+    const evalHelixPoint = (
+      u: number,
+      strandOffset: number,
+      theta: number,
+      order: number,
+    ) => {
+      // Gentle asymmetric diagonal drift across the hero so the structure feels organic
+      const x = lerp(-0.04, 1.04, u) * width;
+      const centerSlopeY = height * (0.56 - u * 0.24) + Math.sin(u * Math.PI * 1.4 + theta) * height * 0.055;
+      const env = 0.55 + 0.45 * Math.sin(u * Math.PI * 0.95 + 0.15);
+      const helixAmp = height * 0.145 * env * lerp(0.55, 1.0, order);
+      const freq = Math.PI * 3.6;
+      const y = centerSlopeY + Math.sin(u * freq + theta * 2 + strandOffset) * helixAmp;
+      const depth = Math.cos(u * freq + theta * 2 + strandOffset); // [-1..1] pseudo-depth
+      return { x, y, depth };
+    };
 
-      // 1. Subtle parallel harmonic lines with gentle phase variation
-      const parallelCount = 9;
-      for (let i = 0; i < parallelCount; i++) {
-        const norm = i / (parallelCount - 1);
-        const baseY = height * (0.16 + norm * 0.64);
-        const isAccent = i === 3 || i === 6;
-        const alpha = isAccent ? 0.095 : 0.055 + (1 - Math.abs(norm - 0.5) * 2) * 0.03;
+    const drawFrame = (timeSec: number, forcedOrder?: number) => {
+      ctx.clearRect(0, 0, width, height);
+
+      const cycleU = ((timeSec % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS / CYCLE_SECONDS;
+      const globalOrder = forcedOrder ?? computeOrder(cycleU);
+      const theta = timeSec * OMEGA;
+      const steps = Math.max(88, Math.min(168, Math.floor(width / 9)));
+
+      // 1. Companion wave filaments (transition from divergent charcoal lines to aligned harmonics)
+      const filamentCount = 5;
+      for (let f = 0; f < filamentCount; f++) {
+        const fNorm = f / (filamentCount - 1);
+        const spread = (fNorm - 0.5) * 2;
+        const isGoldHint = f === 2;
 
         ctx.beginPath();
         for (let s = 0; s <= steps; s++) {
           const u = s / steps;
-          const x = u * width;
-          const envelope = Math.sin(u * Math.PI);
-          const wave =
-            Math.sin(u * Math.PI * 2.4 + t * 0.16 + i * 0.42) * (16 + i * 1.4) +
-            Math.cos(u * Math.PI * 1.3 - t * 0.11 + i * 0.28) * 10;
-          const y = baseY + wave * envelope;
+          const x = lerp(-0.03, 1.03, u) * width;
 
+          const baseOrderedY =
+            height * (0.56 - u * 0.24) +
+            Math.sin(u * Math.PI * 1.4 + theta) * height * 0.055 +
+            Math.sin(u * Math.PI * (2.6 + f * 0.35) + theta * 2 + spread * 0.9) *
+              height *
+              (0.08 + f * 0.015) +
+            spread * height * 0.045;
+
+          const disorderY =
+            height * (0.18 + fNorm * 0.62) +
+            Math.sin(u * Math.PI * (1.8 + f * 0.7) - theta * (1 + (f % 2)) + f * 1.7) *
+              height *
+              0.12 +
+            Math.cos(u * Math.PI * 0.9 + theta + f * 2.1) * height * 0.06;
+
+          const y = lerp(disorderY, baseOrderedY, globalOrder);
           if (s === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
 
-        ctx.strokeStyle = isAccent
-          ? `rgba(198, 177, 111, ${alpha})`
-          : `rgba(170, 166, 176, ${alpha})`;
-        ctx.lineWidth = isAccent ? 0.9 : 0.65;
+        const alpha = isGoldHint
+          ? lerp(0.075, 0.135, globalOrder)
+          : lerp(0.065, 0.105, globalOrder);
+        ctx.strokeStyle = isGoldHint
+          ? `rgba(143, 128, 85, ${alpha.toFixed(3)})`
+          : `rgba(138, 134, 144, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = isGoldHint ? 0.85 : 0.65;
         ctx.stroke();
       }
 
-      // 2. Delicate flowing primary mathematical curves + travelling nodes
-      const primaryCurves = [
-        { amp: 0.085, freq: 1.9, speed: 0.14, yBase: 0.36, color: '198, 177, 111', alpha: 0.135, width: 1.0 },
-        { amp: 0.065, freq: 2.6, speed: -0.11, yBase: 0.46, color: '170, 166, 176', alpha: 0.115, width: 0.85 },
-        { amp: 0.05, freq: 3.1, speed: 0.09, yBase: 0.54, color: '198, 177, 111', alpha: 0.075, width: 0.75 },
-      ];
-
-      primaryCurves.forEach((curve, idx) => {
+      // 2. Primary double-helix-inspired braided wave strands (fade into clarity during Alignment/Organization)
+      const strandAlphaBase = lerp(0.07, 0.185, globalOrder);
+      [0, Math.PI].forEach((offset, sIdx) => {
         ctx.beginPath();
-        const evalY = (u: number) =>
-          height * curve.yBase +
-          Math.sin(u * Math.PI * curve.freq + t * curve.speed + idx * 1.2) * (height * curve.amp) +
-          Math.sin(u * Math.PI * 1.2 - t * 0.08 + idx) * (height * 0.025);
-
         for (let s = 0; s <= steps; s++) {
           const u = s / steps;
-          const x = u * width;
-          const y = evalY(u);
-          if (s === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          const pt = evalHelixPoint(u, offset, theta, globalOrder);
+          const wander =
+            (1 - globalOrder) *
+            Math.sin(u * Math.PI * (2.9 + sIdx * 1.1) - theta * 2 + sIdx * 2.2) *
+            height *
+            0.14;
+          const y = pt.y + wander;
+
+          if (s === 0) ctx.moveTo(pt.x, y);
+          else ctx.lineTo(pt.x, y);
         }
 
-        ctx.strokeStyle = `rgba(${curve.color}, ${curve.alpha})`;
-        ctx.lineWidth = curve.width;
+        ctx.strokeStyle =
+          sIdx === 0
+            ? `rgba(143, 128, 85, ${strandAlphaBase.toFixed(3)})`
+            : `rgba(143, 128, 85, ${(strandAlphaBase * 0.78).toFixed(3)})`;
+        ctx.lineWidth = sIdx === 0 ? 1.05 : 0.85;
         ctx.stroke();
-
-        // Single slow node travelling along each primary curve
-        const nodeU = ((t * (0.018 + idx * 0.004) + idx * 0.33) % 1 + 1) % 1;
-        const nx = nodeU * width;
-        const ny = evalY(nodeU);
-        const fade = Math.sin(nodeU * Math.PI);
-        ctx.beginPath();
-        ctx.arc(nx, ny, 1.9, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(198, 177, 111, ${(0.2 * fade).toFixed(3)})`;
-        ctx.fill();
       });
 
-      // 3. Slowly breathing elliptical / orbital line structures with nodes
-      const orbitNodes: { x: number; y: number }[] = [];
+      // 3. Compute interpolated positions for all nodes
+      const computedNodes = NODE_SEEDS.map((seed) => {
+        const localCycleU = ((cycleU - seed.lag) % 1 + 1) % 1;
+        const localOrder = forcedOrder ?? computeOrder(localCycleU);
 
-      ORBITS.forEach((orbit) => {
-        const cx = width * orbit.cxRatio;
-        const cy = height * orbit.cyRatio;
-        const breath = 1 + Math.sin(t * orbit.breathSpeed + orbit.phase) * orbit.breathAmount;
-        const rx = Math.max(width * orbit.rxRatio, minDim * orbit.rxRatio * 1.2) * breath;
-        const ry = minDim * orbit.ryRatio * 1.35 * breath;
-        const rot = orbit.rotation + Math.sin(t * orbit.rotSpeed + orbit.phase) * 0.18;
+        // Irregular organic drift in disorder state
+        const dX =
+          (seed.disorderX + Math.sin(theta * seed.dxFreq + seed.dxPhase) * 0.065) * width;
+        const dY =
+          (seed.disorderY + Math.cos(theta * seed.dyFreq + seed.dyPhase) * 0.075) * height;
 
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
+        let oX = dX;
+        let oY = dY;
+        let depth = 0;
 
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${orbit.color}, ${orbit.alpha})`;
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
+        if (seed.strand === 0 || seed.strand === 1) {
+          const offset = seed.strand === 0 ? 0 : Math.PI;
+          const pt = evalHelixPoint(seed.uBase, offset, theta, localOrder);
+          oX = pt.x;
+          oY = pt.y;
+          depth = pt.depth;
+        } else {
+          // Auxiliary nodes align along a subtle third harmonic envelope
+          oX = lerp(0.06, 0.94, seed.uBase) * width;
+          oY =
+            height * (0.56 - seed.uBase * 0.24) +
+            Math.sin(seed.uBase * Math.PI * 2.2 + theta + 0.9) * height * 0.16;
+          depth = Math.cos(seed.uBase * Math.PI * 2.2 + theta);
+        }
 
-        orbit.nodes.forEach((n) => {
-          const angle = t * n.speed + n.offset;
-          const lx = Math.cos(angle) * rx;
-          const ly = Math.sin(angle) * ry;
-
-          ctx.beginPath();
-          ctx.arc(lx, ly, n.size, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(198, 177, 111, ${n.alpha})`;
-          ctx.fill();
-
-          const wx = cx + lx * Math.cos(rot) - ly * Math.sin(rot);
-          const wy = cy + lx * Math.sin(rot) + ly * Math.cos(rot);
-          orbitNodes.push({ x: wx, y: wy });
-        });
-
-        ctx.restore();
+        return {
+          seed,
+          x: lerp(dX, oX, localOrder),
+          y: lerp(dY, oY, localOrder),
+          localOrder,
+          depth,
+        };
       });
 
-      // 4. Delicate connecting chord between nearby orbital nodes
-      for (let i = 0; i < orbitNodes.length; i++) {
-        for (let j = i + 1; j < orbitNodes.length; j++) {
-          const dx = orbitNodes[i].x - orbitNodes[j].x;
-          const dy = orbitNodes[i].y - orbitNodes[j].y;
+      // 4. DNA-like base-pair rungs connecting paired primary nodes during alignment & organization
+      const primaryCount = 24;
+      for (let i = 0; i < primaryCount; i++) {
+        const a = computedNodes[i * 2];
+        const b = computedNodes[i * 2 + 1];
+        const pairOrder = Math.min(a.localOrder, b.localOrder);
+        if (pairOrder < 0.18) continue;
+
+        const rungAlpha = smoothstep(0.18, 0.88, pairOrder) * 0.14;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = `rgba(143, 128, 85, ${rungAlpha.toFixed(3)})`;
+        ctx.lineWidth = 0.65;
+        ctx.stroke();
+      }
+
+      // 5. Neural-network-style nearest-neighbor connections (subtle & evolving)
+      const maxDist = Math.min(width, height) * lerp(0.15, 0.23, globalOrder);
+      for (let i = 0; i < computedNodes.length; i++) {
+        const a = computedNodes[i];
+        for (let j = i + 1; j < computedNodes.length; j++) {
+          const b = computedNodes[j];
+          // Skip exact helix pair already rendered above
+          if (a.seed.strand < 2 && b.seed.strand < 2 && Math.abs(a.seed.uBase - b.seed.uBase) < 0.001) {
+            continue;
+          }
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
           const dist = Math.hypot(dx, dy);
-          const maxDist = minDim * 0.42;
           if (dist < maxDist) {
-            const strength = 1 - dist / maxDist;
+            const proximity = 1 - dist / maxDist;
+            const isGoldEdge =
+              a.seed.strand !== 2 && b.seed.strand !== 2 && globalOrder > 0.45;
+            const alpha = proximity * lerp(0.06, 0.125, globalOrder);
             ctx.beginPath();
-            ctx.moveTo(orbitNodes[i].x, orbitNodes[i].y);
-            ctx.lineTo(orbitNodes[j].x, orbitNodes[j].y);
-            ctx.strokeStyle = `rgba(198, 177, 111, ${(strength * 0.085).toFixed(3)})`;
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = isGoldEdge
+              ? `rgba(143, 128, 85, ${alpha.toFixed(3)})`
+              : `rgba(138, 134, 144, ${(alpha * 0.85).toFixed(3)})`;
             ctx.lineWidth = 0.55;
             ctx.stroke();
           }
         }
       }
+
+      // 6. Delicate muted-gold nodes (no heavy glow, subtle depth sizing)
+      for (let i = 0; i < computedNodes.length; i++) {
+        const n = computedNodes[i];
+        const depthFactor = 0.8 + (n.depth * 0.5 + 0.5) * 0.35;
+        const radius = n.seed.size * depthFactor;
+        const alpha =
+          n.seed.strand === 2
+            ? lerp(0.14, 0.22, n.localOrder)
+            : lerp(0.18, 0.31, n.localOrder) * (0.75 + (n.depth * 0.5 + 0.5) * 0.25);
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(179, 161, 107, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
     };
 
     resize();
-    drawFrame(0);
+    drawFrame(prefersReduced ? CYCLE_SECONDS * 0.56 : 0, prefersReduced ? 0.9 : undefined);
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
@@ -268,18 +357,18 @@ export function AbstractHeroBackground() {
   }, []);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#08080A]">
       <canvas ref={canvasRef} className="block h-full w-full" />
-      {/* Subtle dark protective scrim so the bottom-left headline stays dominant */}
+      {/* Subtle dark protective scrim keeping the bottom-left headline dominant */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 60% 55% at 14% 88%, rgba(8,8,10,0.82) 0%, rgba(8,8,10,0.35) 52%, transparent 80%)',
+            'radial-gradient(ellipse 58% 52% at 14% 88%, rgba(8,8,10,0.8) 0%, rgba(8,8,10,0.28) 54%, transparent 82%)',
         }}
       />
       <div
-        className="absolute inset-x-0 bottom-0 h-28"
+        className="absolute inset-x-0 bottom-0 h-24"
         style={{
           background: 'linear-gradient(to top, #08080A 0%, transparent 100%)',
         }}
